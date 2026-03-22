@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.backend.mapper.CommentMapper">
+
+    <!-- 分页查询评论列表（带用户信息） -->
+    <select id="selectCommentPageWithUser" resultType="com.example.backend.vo.CommentVO">
+        SELECT 
+            c.comment_id,
+            c.product_id,
+            p.product_name,
+            c.order_id,
+            c.user_id,
+            u.nickname as user_nickname,
+            u.avatar as user_avatar,
+            c.rating,
+            c.content,
+            c.images,
+            c.status,
+            c.reply,
+            c.reply_time,
+            c.create_time
+        FROM tb_comment c
+        LEFT JOIN tb_user u ON c.user_id = u.user_id
+        LEFT JOIN tb_product p ON c.product_id = p.product_id
+        <where>
+            <if test="productId != null">
+                AND c.product_id = #{productId}
+            </if>
+            <if test="rating != null and rating > 0">
+                AND c.rating = #{rating}
+            </if>
+            <if test="status != null">
+                AND c.status = #{status}
+            </if>
+        </where>
+        ORDER BY c.create_time DESC
+    </select>
+
+    <!-- 获取评论统计信息 -->
+    <select id="selectCommentStats" resultType="com.example.backend.vo.CommentStatsVO">
+        SELECT 
+            COALESCE(AVG(rating), 0) as avgRating,
+            COALESCE(
+                (SELECT COUNT(*) FROM tb_comment WHERE product_id = #{productId} AND rating >= 4 AND status = 1) * 100.0 / 
+                NULLIF((SELECT COUNT(*) FROM tb_comment WHERE product_id = #{productId} AND status = 1), 0), 
+                0
+            ) as goodRate,
+            COUNT(*) as totalCount,
+            SUM(CASE WHEN rating >= 4 THEN 1 ELSE 0 END) as goodCount,
+            SUM(CASE WHEN rating = 3 THEN 1 ELSE 0 END) as mediumCount,
+            SUM(CASE WHEN rating &lt;= 2 THEN 1 ELSE 0 END) as badCount
+        FROM tb_comment 
+        WHERE product_id = #{productId} AND status = 1
+    </select>
+
+    <!-- 检查用户是否已对订单中的商品进行评论 -->
+    <select id="checkUserCommentExists" resultType="int">
+        SELECT COUNT(*)
+        FROM tb_comment
+        WHERE user_id = #{userId} 
+        AND order_id = #{orderId} 
+        AND product_id = #{productId}
+    </select>
+
+    <!-- 获取用户的评论列表 -->
+    <select id="selectUserCommentPage" resultType="com.example.backend.vo.CommentVO">
+        SELECT 
+            c.comment_id,
+            c.product_id,
+            p.product_name,
+            c.order_id,
+            c.user_id,
+            u.nickname as user_nickname,
+            u.avatar as user_avatar,
+            c.rating,
+            c.content,
+            c.images,
+            c.status,
+            c.reply,
+            c.reply_time,
+            c.create_time
+        FROM tb_comment c
+        LEFT JOIN tb_user u ON c.user_id = u.user_id
+        LEFT JOIN tb_product p ON c.product_id = p.product_id
+        WHERE c.user_id = #{userId}
+        ORDER BY c.create_time DESC
+    </select>
+
+    <!-- 获取商品的好评率 -->
+    <select id="getGoodRate" resultType="double">
+        SELECT COALESCE(
+            (SELECT COUNT(*) FROM tb_comment WHERE product_id = #{productId} AND rating >= 4 AND status = 1) * 100.0 / 
+            NULLIF((SELECT COUNT(*) FROM tb_comment WHERE product_id = #{productId} AND status = 1), 0), 
+            0
+        )
+    </select>
+
+    <!-- 获取商品的平均评分 -->
+    <select id="getAvgRating" resultType="double">
+        SELECT COALESCE(AVG(rating), 0)
+        FROM tb_comment 
+        WHERE product_id = #{productId} AND status = 1
+    </select>
+
+    <!-- 获取店铺的评论列表 -->
+    <select id="selectShopCommentPage" resultType="com.example.backend.vo.CommentVO">
+        SELECT 
+            c.comment_id,
+            c.product_id,
+            p.product_name,
+            c.order_id,
+            c.user_id,
+            u.nickname as user_nickname,
+            u.avatar as user_avatar,
+            c.rating,
+            c.content,
+            c.images,
+            c.status,
+            c.reply,
+            c.reply_time,
+            c.create_time
+        FROM tb_comment c
+        LEFT JOIN tb_user u ON c.user_id = u.user_id
+        LEFT JOIN tb_product p ON c.product_id = p.product_id
+        WHERE p.shop_id = #{shopId}
+        <if test="status != null">
+            AND c.status = #{status}
+        </if>
+        ORDER BY c.create_time DESC
+    </select>
+
+</mapper>
+

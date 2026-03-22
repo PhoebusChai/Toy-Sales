@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.backend.mapper.OrderMapper">
+
+    <!-- 分页查询订单列表 -->
+    <select id="selectOrderPage" resultType="com.example.backend.vo.OrderVO">
+        SELECT 
+            o.order_id,
+            o.order_no,
+            o.user_id,
+            o.shop_id,
+            s.shop_name,
+            o.total_amount,
+            o.pay_amount,
+            o.pay_type,
+            o.pay_time,
+            o.status,
+            o.consignee,
+            o.phone,
+            o.address,
+            o.remark,
+            o.create_time,
+            o.update_time
+        FROM tb_order o
+        LEFT JOIN tb_shop s ON o.shop_id = s.shop_id
+        <where>
+            <if test="query.userId != null">
+                AND o.user_id = #{query.userId}
+            </if>
+            <if test="query.shopId != null">
+                AND o.shop_id = #{query.shopId}
+            </if>
+            <if test="query.status != null">
+                AND o.status = #{query.status}
+            </if>
+            <if test="query.keyword != null and query.keyword != ''">
+                AND (o.order_no LIKE CONCAT('%', #{query.keyword}, '%') 
+                     OR o.consignee LIKE CONCAT('%', #{query.keyword}, '%'))
+            </if>
+            <if test="query.startTime != null and query.startTime != ''">
+                AND o.create_time >= #{query.startTime}
+            </if>
+            <if test="query.endTime != null and query.endTime != ''">
+                AND o.create_time &lt;= #{query.endTime}
+            </if>
+        </where>
+        ORDER BY o.create_time DESC
+    </select>
+
+    <!-- 根据订单ID获取订单详情 -->
+    <select id="selectOrderDetail" resultType="com.example.backend.vo.OrderVO">
+        SELECT 
+            o.order_id,
+            o.order_no,
+            o.user_id,
+            o.shop_id,
+            s.shop_name,
+            o.total_amount,
+            o.pay_amount,
+            o.pay_type,
+            o.pay_time,
+            o.status,
+            o.consignee,
+            o.phone,
+            o.address,
+            o.remark,
+            o.create_time,
+            o.update_time
+        FROM tb_order o
+        LEFT JOIN tb_shop s ON o.shop_id = s.shop_id
+        WHERE o.order_id = #{orderId}
+    </select>
+
+    <!-- 根据用户ID获取订单列表 -->
+    <select id="selectOrdersByUserId" resultType="com.example.backend.vo.OrderVO">
+        SELECT 
+            o.order_id,
+            o.order_no,
+            o.user_id,
+            o.shop_id,
+            s.shop_name,
+            o.total_amount,
+            o.pay_amount,
+            o.pay_type,
+            o.pay_time,
+            o.status,
+            o.consignee,
+            o.phone,
+            o.address,
+            o.remark,
+            o.create_time,
+            o.update_time
+        FROM tb_order o
+        LEFT JOIN tb_shop s ON o.shop_id = s.shop_id
+        WHERE o.user_id = #{userId}
+        <if test="status != null">
+            AND o.status = #{status}
+        </if>
+        ORDER BY o.create_time DESC
+    </select>
+
+    <!-- 根据店铺ID获取订单列表 -->
+    <select id="selectOrdersByShopId" resultType="com.example.backend.vo.OrderVO">
+        SELECT 
+            o.order_id,
+            o.order_no,
+            o.user_id,
+            o.shop_id,
+            s.shop_name,
+            o.total_amount,
+            o.pay_amount,
+            o.pay_type,
+            o.pay_time,
+            o.status,
+            o.consignee,
+            o.phone,
+            o.address,
+            o.remark,
+            o.create_time,
+            o.update_time
+        FROM tb_order o
+        LEFT JOIN tb_shop s ON o.shop_id = s.shop_id
+        WHERE o.shop_id = #{shopId}
+        <if test="status != null">
+            AND o.status = #{status}
+        </if>
+        ORDER BY o.create_time DESC
+    </select>
+
+    <!-- 更新订单状态 -->
+    <update id="updateOrderStatus">
+        UPDATE tb_order 
+        SET status = #{status}, update_time = NOW()
+        WHERE order_id = #{orderId}
+    </update>
+
+    <!-- 更新支付信息 -->
+    <update id="updatePayInfo">
+        UPDATE tb_order 
+        SET pay_type = #{payType}, pay_time = #{payTime}, status = 2, update_time = NOW()
+        WHERE order_id = #{orderId}
+    </update>
+
+    <!-- 查询所有订单列表（管理员） -->
+    <select id="selectAllOrderList" resultType="com.example.backend.vo.OrderVO">
+        SELECT 
+            o.order_id,
+            o.order_no,
+            o.user_id,
+            u.nickname as userNickname,
+            u.username,
+            o.shop_id,
+            s.shop_name,
+            o.total_amount,
+            o.pay_amount,
+            o.pay_type,
+            o.pay_time,
+            o.status,
+            o.consignee,
+            o.phone,
+            o.address,
+            o.remark,
+            o.create_time,
+            o.update_time
+        FROM tb_order o
+        LEFT JOIN tb_shop s ON o.shop_id = s.shop_id
+        LEFT JOIN tb_user u ON o.user_id = u.user_id
+        <where>
+            <if test="orderNo != null and orderNo != ''">
+                AND o.order_no LIKE CONCAT('%', #{orderNo}, '%')
+            </if>
+            <if test="status != null">
+                AND o.status = #{status}
+            </if>
+        </where>
+        ORDER BY o.create_time DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <!-- 统计所有订单数量（管理员） -->
+    <select id="countAllOrders" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM tb_order o
+        <where>
+            <if test="orderNo != null and orderNo != ''">
+                AND o.order_no LIKE CONCAT('%', #{orderNo}, '%')
+            </if>
+            <if test="status != null">
+                AND o.status = #{status}
+            </if>
+        </where>
+    </select>
+
+</mapper>
+

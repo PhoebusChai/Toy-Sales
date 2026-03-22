@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.backend.mapper.CartMapper">
+
+    <!-- 获取用户购物车列表（按店铺分组） -->
+    <select id="selectCartListByUserId" resultType="com.example.backend.vo.CartVO">
+        SELECT 
+            c.cart_id,
+            c.product_id,
+            p.product_name,
+            p.image as product_image,
+            p.price,
+            c.quantity,
+            p.stock,
+            p.status,
+            p.shop_id,
+            s.shop_name,
+            c.create_time,
+            c.update_time
+        FROM tb_cart c
+        LEFT JOIN tb_product p ON c.product_id = p.product_id
+        LEFT JOIN tb_shop s ON p.shop_id = s.shop_id
+        WHERE c.user_id = #{userId}
+        ORDER BY c.create_time DESC
+    </select>
+
+    <!-- 检查用户购物车中是否存在该商品 -->
+    <select id="selectByUserIdAndProductId" resultType="com.example.backend.entity.Cart">
+        SELECT 
+            cart_id,
+            user_id,
+            product_id,
+            quantity,
+            create_time,
+            update_time
+        FROM tb_cart
+        WHERE user_id = #{userId} AND product_id = #{productId}
+    </select>
+
+    <!-- 获取用户购物车商品总数 -->
+    <select id="selectCartCountByUserId" resultType="int">
+        SELECT COALESCE(SUM(quantity), 0)
+        FROM tb_cart c
+        LEFT JOIN tb_product p ON c.product_id = p.product_id
+        WHERE c.user_id = #{userId} AND p.status = 1
+    </select>
+
+    <!-- 获取用户购物车总金额 -->
+    <select id="selectCartTotalAmountByUserId" resultType="double">
+        SELECT COALESCE(SUM(p.price * c.quantity), 0)
+        FROM tb_cart c
+        LEFT JOIN tb_product p ON c.product_id = p.product_id
+        WHERE c.user_id = #{userId} AND p.status = 1
+    </select>
+
+    <!-- 批量删除购物车商品 -->
+    <delete id="deleteBatchByCartIds">
+        DELETE FROM tb_cart 
+        WHERE cart_id IN
+        <foreach collection="cartIds" item="cartId" open="(" separator="," close=")">
+            #{cartId}
+        </foreach>
+    </delete>
+
+    <!-- 清空用户购物车 -->
+    <delete id="clearCartByUserId">
+        DELETE FROM tb_cart WHERE user_id = #{userId}
+    </delete>
+
+    <!-- 根据用户ID和商品ID删除购物车商品 -->
+    <delete id="deleteByUserIdAndProductId">
+        DELETE FROM tb_cart 
+        WHERE user_id = #{userId} AND product_id = #{productId}
+    </delete>
+
+</mapper>
